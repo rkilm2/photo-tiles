@@ -36,8 +36,14 @@ h1{font-size:22px;font-weight:600;line-height:1.1;margin:0;flex:1}
 header span{font-variant-numeric:tabular-nums;color:var(--dim)}
 #well{position:relative;margin:0 8px;background:var(--well);border-radius:16px;overflow:hidden}
 canvas#board{position:absolute;touch-action:none;cursor:grab}
-#foot{padding:10px 16px 14px;display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
-#say{grid-column:1/-1;min-height:24px;text-align:center;color:var(--dim)}
+#wait{position:absolute;inset:0;background:var(--well);display:grid;place-content:center;justify-items:center;gap:16px;color:var(--dim)}
+#wait div{display:grid;grid-template-columns:repeat(3,36px);gap:5px}
+#wait i{height:36px;border-radius:7px;background:var(--soft);animation:blink 1.2s infinite alternate}
+#wait i:nth-child(2n){animation-delay:-.5s}#wait i:nth-child(3n){animation-delay:-.9s}
+@keyframes blink{to{opacity:.35}}
+#foot{padding:10px 16px 14px;display:flex;flex-wrap:wrap;gap:8px}
+#foot button{flex:1 0 auto;padding:8px 10px}
+#say{flex:0 0 100%;min-height:24px;text-align:center;color:var(--dim)}
 #say a{color:inherit}
 #say small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
 #say.win{color:var(--ink);font-size:20px;font-weight:600}
@@ -47,18 +53,21 @@ canvas#board{position:absolute;touch-action:none;cursor:grab}
   #well{grid-area:1/1/3/2;margin:0;border-radius:0}
   header{grid-area:1/2;flex-direction:column;align-items:center;gap:0;padding:10px 8px 0}
   h1{display:none}
-  #foot{grid-area:2/2;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);align-content:end;gap:8px;padding:6px 8px 10px}
-  #say{font-size:14px;line-height:1.25;align-self:center;overflow:hidden}
-  #foot button{padding:4px;min-height:44px}
+  #foot{grid-area:2/2;display:grid;grid-template:minmax(0,1fr) auto auto auto/1fr 1fr;gap:8px;padding:6px 8px 10px}
+  #say{grid-column:1/-1;font-size:14px;line-height:1.25;align-self:center;overflow:hidden}#say small{font-size:13px}
+  #foot button{padding:4px;min-height:44px;font-size:16px}#options,#new{grid-column:1/-1}
 }
 </style>
 <div id="app">
   <header><h1>Photo tiles</h1><span id="moves">0 moves</span><span id="time">0:00</span></header>
-  <div id="well"><canvas id="board" role="img" aria-label="Puzzle board. Drag tiles to rebuild the photo."></canvas></div>
+  <div id="well"><canvas id="board" role="img" aria-label="Puzzle board. Drag tiles to rebuild the photo."></canvas>
+    <div id="wait" hidden><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>Finding a picture…</div>
+  </div>
   <div id="foot">
     <div id="say" role="status"></div>
     <button id="peek">Peek</button>
     <button id="undo">Undo</button>
+    <button id="options">Options</button>
     <button id="new" class="go">New puzzle</button>
   </div>
 </div>
@@ -67,56 +76,44 @@ canvas#board{position:absolute;touch-action:none;cursor:grab}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;max-height:100%;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;overflow:auto}
 @media(min-width:600px){dialog{margin:auto;border-radius:24px}}
 dialog::backdrop{background:#12071acc}
-#sheet{padding:20px max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:16px}
+#sheet,#ask>div{padding:20px max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:16px}
 h2{font-size:24px;line-height:1.1;font-weight:600;margin:0}
-#view{display:block;margin:auto;max-width:100%;max-height:36vh;max-height:36dvh;border-radius:12px}
-.pick{display:grid;grid-template-columns:1fr auto;gap:10px}
-.pick label{display:grid;place-items:center;min-height:48px;border-radius:14px;background:var(--soft);cursor:pointer;text-align:center;padding:8px}
-.pick label:focus-within{outline:3px solid #fff;outline-offset:2px}
+.own{display:grid;place-items:center;min-height:48px;border-radius:14px;background:var(--soft);cursor:pointer;padding:8px}
+.own:focus-within{outline:3px solid #fff;outline-offset:2px}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 .steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .step{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;background:var(--well);border-radius:16px;padding:6px}
 .step button{padding:0;font-size:26px;line-height:1}
 .step b{display:block;font-size:24px;line-height:1.1;font-weight:600}
 .step span{font-size:14px;color:var(--dim)}
-.end{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
-#oops{color:#ffc3a8;margin:0}
-#credit{font-size:14px;color:var(--dim);margin:-8px 0 0;text-align:center;overflow-wrap:anywhere}#credit a{color:inherit}
-#find{border:0;margin:0;padding:0}#find legend{padding:0 0 8px;font-size:15px;color:var(--dim)}
-#find div{display:flex;flex-wrap:wrap;gap:8px}
-#find button{min-height:44px;padding:6px 14px;font-size:16px;flex:1 0 auto}
-#find button.on{background:var(--ink);color:var(--bg)}
-#view.wait{opacity:.35}
-@media(orientation:landscape) and (max-height:560px){
-  #sheet{align-content:start!important}#find legend{padding-bottom:4px}#find button{padding:4px 10px;font-size:15px;min-height:40px}#credit{margin:0;text-align:start}
-  dialog{max-width:none;margin:auto;border-radius:0;height:100%}
-  #sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;min-height:100%;gap:10px 16px;padding:10px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  #sheet>*{grid-column:2}
-  #view{grid-area:1/1/9/2;align-self:center;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
-  .step{grid-template-columns:44px 1fr 44px;padding:4px}.step span{font-size:13px}.steps{gap:8px}
-}
+.note{margin:-6px 0 0;font-size:15px;color:var(--dim)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(orientation:landscape) and (max-height:560px){dialog{margin:auto;border-radius:24px}#sheet,#ask>div{gap:12px;padding-block:16px}}
 </style>
 <dialog id="setup" aria-labelledby="sh">
   <div id="sheet">
-    <h2 id="sh">New puzzle</h2>
-    <canvas id="view" role="img" aria-label="Preview of how the photo will be cut"></canvas>
-    <p id="oops" role="alert" hidden></p>
-    <p id="credit" hidden></p>
-    <fieldset id="find"><legend>Find a picture. Tap again for another one.</legend><div id="topics"></div></fieldset>
-    <div class="pick">
-      <label for="file">Use my own photo<input type="file" id="file" accept="image/*"></label>
-      <button id="sample">Sample</button>
-    </div>
+    <h2 id="sh">Options</h2>
     <div class="steps">
       <div class="step"><button data-k="m" data-d="-1" aria-label="Fewer columns">−</button><div><b id="mv">3</b><span>columns</span></div><button data-k="m" data-d="1" aria-label="More columns">+</button></div>
       <div class="step"><button data-k="n" data-d="-1" aria-label="Fewer rows">−</button><div><b id="nv">4</b><span>rows</span></div><button data-k="n" data-d="1" aria-label="More rows">+</button></div>
     </div>
-    <div class="end"><button id="cancel">Cancel</button><button id="start" class="go">Start</button></div>
+    <p class="note">The size is used for your next puzzle and remembered.</p>
+    <button id="start" class="go">New puzzle</button>
+    <label class="own" for="file">Use my own photo<input type="file" id="file" accept="image/*"></label>
+    <button id="close">Close</button>
+  </div>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ah">
+  <div>
+    <h2 id="ah">Start a new puzzle?</h2>
+    <p class="note">You'll lose your place in this one.</p>
+    <div class="two"><button id="no">Keep playing</button><button id="yes" class="go">New puzzle</button></div>
   </div>
 </dialog>
 
 <script src="game.js"></script>
-<script src="pictures.js"></script>
+<script src="pictures.js?v=2"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -207,6 +204,7 @@ function samplePicture() {
 }
 
 /* ---------- Game state ---------- */
+let busy = false;
 let photo, B, moves, ms, history, done, credit = null; // photo is a canvas
 let pos = [];        // drawn position of each piece, in cells: [x, y]
 let glow = [];       // newly merged edges: {p, down, t}
@@ -219,7 +217,6 @@ function begin(picture, m, n) {
   photo = picture; credit = picture.credit || null; B = Game.shuffle(m, n);
   moves = 0; ms = 0; history = []; done = false; wonAt = 0;
   settle(); layout(); status();
-  if (!calm.matches) pos = pos.map((_, i) => cellXY(i)); // start in place, then scatter
   wake(); save();
 }
 function settle() { B.at.forEach((p, c) => pos[p] = cellXY(c)); pos.length = B.at.length; glow = []; }
@@ -230,7 +227,6 @@ function status(msg) {
   $('say').className = done ? 'win' : '';
   $('say').textContent = done ? 'Solved!' : msg || (moves ? '' : 'Drag a tile onto another to swap them');
   if (credit && done) { const s = document.createElement('small'); showCredit(s, credit); $('say').append(s); }
-  else if (credit && !$('say').textContent) showCredit($('say'), credit);
   $('undo').disabled = !done && !history.length;
   $('undo').textContent = done ? 'Replay' : 'Undo';
 }
@@ -244,7 +240,7 @@ function clock() { const s = Math.floor(ms / 1000); $('time').textContent = Math
 let last = performance.now();
 setInterval(() => {
   const now = performance.now(), d = now - last; last = now;
-  if (B && !done && !document.hidden && !$('setup').open && d < 2000) { ms += d; clock(); }
+  if (B && !done && !document.hidden && !busy && !$('setup').open && !$('ask').open && d < 2000) { ms += d; clock(); }
 }, 250);
 document.addEventListener('visibilitychange', () => { if (document.hidden && B) save(); });
 
@@ -395,77 +391,77 @@ $('undo').addEventListener('click', () => {
   B.at = history.pop(); moves--; glow = []; status(); save(); wake();
 });
 
-/* ---------- New puzzle sheet ---------- */
-let pick = { photo: null, m: 3, n: 4 }, loading = 0;
-function preview() {
-  const v = $('view'), k = Math.min(1, 900 / Math.max(pick.photo.width, pick.photo.height));
-  v.width = pick.photo.width * k; v.height = pick.photo.height * k;
-  const g = v.getContext('2d'); g.drawImage(pick.photo, 0, 0, v.width, v.height);
-  for (const [col, w] of [['#0008', 7], ['#fff', 3]]) {
-    g.strokeStyle = col; g.lineWidth = w; g.beginPath();
-    for (let i = 1; i < pick.m; i++) { const x = v.width * i / pick.m; g.moveTo(x, 0); g.lineTo(x, v.height); }
-    for (let i = 1; i < pick.n; i++) { const y = v.height * i / pick.n; g.moveTo(0, y); g.lineTo(v.width, y); }
-    g.stroke();
-  }
-  $('credit').hidden = !pick.photo.credit;
-  if (pick.photo.credit) showCredit($('credit'), pick.photo.credit);
-  $('mv').textContent = pick.m; $('nv').textContent = pick.n;
-  for (const b of document.querySelectorAll('[data-k]')) b.disabled = pick[b.dataset.k] === (b.dataset.d > 0 ? MAX : MIN);
+/* ---------- New puzzles and options ---------- */
+let size = { m: 3, n: 4 }, ahead = null, job = 0;
+const wide = () => innerWidth > innerHeight;
+// Turn the grid to suit the picture, so 3 x 4 becomes 4 x 3 for a wide one
+const turned = w => size.m !== size.n && w !== size.m > size.n ? [size.n, size.m] : [size.m, size.n];
+
+function setBusy(on) {
+  busy = on; $('wait').hidden = !on;
+  for (const id of ['peek', 'options', 'new']) $(id).disabled = on;
+  if (on) { $('undo').disabled = true; $('say').textContent = ''; $('say').className = ''; }
 }
-const oops = t => { $('oops').textContent = t || ''; $('oops').hidden = !t; };
-$('new').addEventListener('click', () => { pick = { photo, m: B.m, n: B.n }; oops(); preview(); $('setup').showModal(); });
-$('cancel').addEventListener('click', () => $('setup').close());
-$('setup').addEventListener('close', () => { loading++; $('start').disabled = false; });
-$('sample').addEventListener('click', () => { loading++; $('start').disabled = false; pick.photo = samplePicture(); pick.photo.sample = true; oops(); preview(); });
+async function fetchPicture(w) {
+  const { blob, credit } = await Pictures.next(w), c = await readPhoto(blob);
+  return Object.assign(c, { credit, blob });
+}
+function lookAhead() { const w = wide(); ahead = { w, pic: fetchPicture(w).catch(() => null) }; } // so the next puzzle starts at once
+
+function play(pic) {
+  store.set('photo', pic.sample ? 'sample' : pic.blob);
+  setBusy(false);
+  begin(pic, ...turned(pic.width > pic.height));
+}
+async function newPuzzle() {
+  if (busy) return;
+  const me = ++job, w = wide();
+  setBusy(true);
+  let pic = ahead && ahead.w === w ? await ahead.pic : null;
+  ahead = null;
+  try { pic ||= await fetchPicture(w); } catch {}
+  if (me !== job) return;
+  if (pic) { play(pic); lookAhead(); return; }
+  const why = navigator.onLine === false ? "You're offline, so no new pictures. Options has your own photos." : "Couldn't get a picture just now. Try New puzzle again.";
+  if (!B) { const s = samplePicture(); s.sample = true; play(s); } else setBusy(false);
+  status(why);
+}
+function askNew() {
+  if (busy || drag) return;
+  if (moves && !done) $('ask').showModal(); else newPuzzle();
+}
+function showSize() {
+  $('mv').textContent = size.m; $('nv').textContent = size.n;
+  for (const b of document.querySelectorAll('[data-k]')) b.disabled = size[b.dataset.k] === (b.dataset.d > 0 ? MAX : MIN);
+}
+$('new').addEventListener('click', askNew);
+$('yes').addEventListener('click', () => { $('ask').close(); newPuzzle(); });
+$('no').addEventListener('click', () => $('ask').close());
+$('options').addEventListener('click', () => { [size.m, size.n] = turned(wide()); showSize(); $('setup').showModal(); });
+$('close').addEventListener('click', () => $('setup').close());
+$('start').addEventListener('click', () => { $('setup').close(); askNew(); });
 for (const b of document.querySelectorAll('[data-k]')) b.addEventListener('click', () => {
-  const k = b.dataset.k; pick[k] = Math.min(MAX, Math.max(MIN, pick[k] + +b.dataset.d)); preview();
+  const k = b.dataset.k; size[k] = Math.min(MAX, Math.max(MIN, size[k] + +b.dataset.d)); showSize(); store.set('size', { ...size });
 });
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  const me = ++loading; $('start').disabled = true; oops();
+  $('setup').close();
+  if (busy) return;
   try {
     const c = await readPhoto(f);
-    if (me !== loading) return;
-    pick.photo = c;
-    if (c.width > c.height !== pick.m > pick.n && pick.m !== pick.n) [pick.m, pick.n] = [pick.n, pick.m]; // keep tiles near square
-    preview();
-  } catch { if (me === loading) oops("That picture couldn't be opened. Try another one, or a screenshot of it."); }
-  if (me === loading) $('start').disabled = false;
+    c.blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
+    play(c);
+  } catch { status("That photo couldn't be opened. Try another one."); }
 });
-$('start').addEventListener('click', () => {
-  const p = pick.photo;
-  $('setup').close();
-  if (p !== photo) p.sample ? store.set('photo', 'sample') : p.toBlob(b => { if (b && photo === p) store.set('photo', b); }, 'image/jpeg', .9);
-  begin(p, pick.m, pick.n);
-});
-
-/* Pictures from Wikimedia Commons */
-const fit = () => { if (pick.photo.width > pick.photo.height !== pick.m > pick.n && pick.m !== pick.n) [pick.m, pick.n] = [pick.n, pick.m]; };
-$('topics').innerHTML = [...Object.keys(Pictures.topics), 'Surprise me'].map(t => `<button type="button">${t}</button>`).join('');
-const chosen = b => { for (const x of $('topics').children) x.classList.toggle('on', x === b); };
-$('topics').addEventListener('click', async e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const me = ++loading; chosen(b); oops(); $('start').disabled = true; $('view').classList.add('wait');
-  try {
-    const { blob, credit } = await Pictures.next(b.textContent), c = await readPhoto(blob);
-    if (me !== loading) return;
-    c.credit = credit; pick.photo = c; fit(); preview();
-  } catch (err) {
-    if (me === loading) oops(navigator.onLine === false ? "You're offline. Use your own photo, or try again later." : "Couldn't get a picture just now. Tap again to retry.");
-  }
-  if (me === loading) { $('start').disabled = false; $('view').classList.remove('wait'); }
-});
-const quiet = () => { chosen(null); $('view').classList.remove('wait'); };
-for (const [id, ev] of [['sample', 'click'], ['file', 'change'], ['new', 'click']]) $(id).addEventListener(ev, quiet);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 
 /* ---------- Open ---------- */
 (async () => {
   try {
-    const [g, b] = [await store.get('game'), await store.get('photo')];
+    const [g, b, z] = [await store.get('game'), await store.get('photo'), await store.get('size')];
+    if (z || g) size = { m: (z || g).m, n: (z || g).n };
     const N = g && g.m * g.n;
     if (g && b && g.at.length === N && new Set(g.at).size === N && g.at.every(p => p >= 0 && p < N)) {
       const pic = b === 'sample' ? samplePicture() : await readPhoto(b);
@@ -474,7 +470,7 @@ navigator.storage?.persist?.().catch(() => {});
       settle(); layout(); status(moves && !done ? 'Picked up where you left off' : '');
     }
   } catch {}
-  if (!B) { const s = samplePicture(); s.sample = true; store.set('photo', 'sample'); begin(s, 3, 4); }
+  if (B) lookAhead(); else newPuzzle();
   const ro = new ResizeObserver(layout); ro.observe(well);
 })();
 }

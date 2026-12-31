@@ -11,7 +11,7 @@ const Pictures = (() => {
   };
   const avoid = '-nude -nudity -war -corpse -dead -skull -painting -engraving -map -diagram -poster';
   const any = a => a[Math.floor(Math.random() * a.length)];
-  const seen = new Set(), ready = {};
+  const seen = new Set();
 
   async function get(url, kind) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
@@ -22,10 +22,10 @@ const Pictures = (() => {
     } finally { clearTimeout(t); }
   }
 
-  async function search(word, strict) {
+  async function search(word, strict, wide) {
     const q = new URLSearchParams({
       action: 'query', format: 'json', formatversion: '2', origin: '*',
-      generator: 'search', gsrnamespace: '6', gsrlimit: '30', gsrsort: 'random',
+      generator: 'search', gsrnamespace: '6', gsrlimit: '50', gsrsort: 'random',
       gsrsearch: `${word} incategory:"Featured pictures on Wikimedia Commons" filetype:bitmap${strict ? ' ' + avoid : ''}`,
       prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1280', // 1280 is one of Wikimedia's standard sizes
       iiextmetadatafilter: 'Artist|LicenseShortName'
@@ -33,20 +33,20 @@ const Pictures = (() => {
     const data = await get('https://commons.wikimedia.org/w/api.php?' + q, 'json');
     return (data.query?.pages || []).map(p => ({ title: p.title, ...p.imageinfo?.[0] })).filter(i => {
       const shape = i.width / i.height;
-      return i.thumburl && i.mime === 'image/jpeg' && i.width >= 1000 && shape > .5 && shape < 2; // no long panoramas
+      return i.thumburl && i.mime === 'image/jpeg' && i.width >= 1000 && (wide === null ? shape > .5 && shape < 2 : wide ? shape > 1.15 && shape < 2 : shape > .5 && shape < .87); // no long panoramas
     });
   }
 
   const plain = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
+  // wide: true for landscape pictures, false for portrait. After 6 misses, takes any shape.
   // Returns { blob, credit: { by, license, page } }
-  async function next(topic) {
-    if (!topics[topic]) topic = any(Object.keys(topics));
-    for (let tries = 0; tries < 4; tries++) {
-      ready[topic] = (ready[topic] || []).filter(i => !seen.has(i.title));
-      if (!ready[topic].length) ready[topic] = (await search(any(topics[topic]), tries < 2)).filter(i => !seen.has(i.title)).slice(0, 5);
-      const i = ready[topic].shift();
-      if (!i) continue;
+  async function next(wide) {
+    for (let tries = 0; tries < 8; tries++) {
+      const topic = any(Object.keys(topics)), fits = tries < 6 ? wide : null;
+      const list = (await search(any(topics[topic]), tries % 2 === 0, fits)).filter(i => !seen.has(i.title));
+      if (!list.length) continue;
+      const i = any(list);
       seen.add(i.title);
       const by = plain(i.extmetadata?.Artist?.value) || 'Unknown';
       return {
